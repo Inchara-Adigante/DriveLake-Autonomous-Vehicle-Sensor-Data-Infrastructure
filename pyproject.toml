@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drivelake"
+version = "0.1.0"
+description = "Autonomous vehicle sensor data infrastructure: ROS 2 MCAP drive logs to Parquet and Apache Iceberg."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Inchara Adigante" }]
+requires-python = ">=3.10"
+dependencies = [
+    "mcap>=1.1",
+    "mcap-ros2-support>=0.5",
+    "numpy>=1.24",
+    "pyarrow>=14",
+]
+
+[project.optional-dependencies]
+# Pillow is only needed to render camera frames in the synthetic drive log generator.
+sample = ["pillow>=10"]
+dev = ["pillow>=10", "pytest>=7", "pytest-cov>=4", "ruff>=0.4"]
+
+[project.scripts]
+drivelake = "drivelake.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
