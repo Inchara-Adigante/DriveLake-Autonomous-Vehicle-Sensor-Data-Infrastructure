@@ -5,15 +5,17 @@ and a short write-up of what it adds.
 
 | Phase | Theme | Status |
 |---|---|---|
-| 1 | Ingestion foundation: MCAP → Parquet | 🚧 In progress |
-| 2 | Timestamp synchronization and schema validation | ⏳ Planned |
+| 1 | Ingestion foundation: MCAP → Parquet | ✅ Done |
+| 2 | Timestamp synchronization and schema validation | ⏳ Next |
 | 3 | Iceberg data lake on S3 | ⏳ Planned |
 | 4 | Compaction, metadata index, versioned contracts, reprocessing | ⏳ Planned |
 | 5 | Benchmarks, real dataset, documentation | ⏳ Planned |
 
 ---
 
-## Phase 1: Ingestion foundation
+## Phase 1: Ingestion foundation ✅
+
+Design notes and results: [phase-1-ingestion.md](phase-1-ingestion.md)
 
 Turn a ROS 2 MCAP drive log into one Parquet table per sensor type.
 
