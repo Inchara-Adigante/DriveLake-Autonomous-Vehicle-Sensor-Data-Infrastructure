@@ -77,3 +77,23 @@ def test_schema_version_is_stored_in_file_metadata(tmp_path):
     sink.add("telemetry", [_telemetry(0)])
     path = sink.commit().tables["telemetry"].path
     assert pq.read_schema(path).metadata[b"drivelake.schema_version"] == b"1"
+
+
+def test_float_columns_use_byte_stream_split_and_images_skip_dictionary():
+    from drivelake.ingest.parquet_sink import column_encodings
+
+    dictionary, split = column_encodings(schema_for("lidar"))
+    assert "x.list.element" in split and "x.list.element" not in dictionary
+    assert "recording_id" in dictionary
+    dictionary, split = column_encodings(schema_for("camera"))
+    assert "image" not in dictionary and "image" not in split
+
+
+def test_lidar_file_uses_byte_stream_split(tmp_path):
+    sink = ParquetSink(tmp_path, "rec-1")
+    sink.add("lidar", [_lidar(0, 100)])
+    path = sink.commit().tables["lidar"].path
+    meta = pq.ParquetFile(path).metadata.row_group(0)
+    x = next(meta.column(i) for i in range(meta.num_columns)
+             if meta.column(i).path_in_schema == "x.list.element")  # fmt: skip
+    assert "BYTE_STREAM_SPLIT" in x.encodings

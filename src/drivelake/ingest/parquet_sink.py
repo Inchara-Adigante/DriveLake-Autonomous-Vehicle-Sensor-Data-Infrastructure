@@ -59,6 +59,29 @@ class SinkResult:
         return sum(t.rows for t in self.tables.values())
 
 
+def column_encodings(schema: pa.Schema) -> tuple[list[str], list[str]]:
+    """Choose Parquet encodings per column.
+
+    Returns ``(dictionary_columns, byte_stream_split_columns)`` as leaf column
+    paths. Dictionary encoding suits repetitive values (IDs, topics, gear),
+    but on high-entropy floats such as lidar coordinates it only adds a
+    dictionary that overflows and wastes space. Those columns use
+    ``BYTE_STREAM_SPLIT`` instead, which groups the bytes of each float so
+    zstd compresses them well. Encoded images are already compressed and get
+    neither.
+    """
+    dictionary, split = [], []
+    for f in schema:
+        is_list = pa.types.is_list(f.type)
+        value_type = f.type.value_type if is_list else f.type
+        path = f"{f.name}.list.element" if is_list else f.name
+        if pa.types.is_floating(value_type):
+            split.append(path)
+        elif not pa.types.is_binary(value_type):
+            dictionary.append(path)
+    return dictionary, split
+
+
 def rows_to_table(rows: list[Row], schema: pa.Schema) -> pa.Table:
     """Convert decoder rows to an Arrow table, column by column.
 
@@ -131,8 +154,14 @@ class ParquetSink:
         if writer is None:
             path = self._partition(self.staging, table) / "part-00000.parquet"
             path.parent.mkdir(parents=True, exist_ok=True)
+            dictionary, split = column_encodings(schema)
             writer = pq.ParquetWriter(
-                path, schema, compression=self.compression, write_statistics=True
+                path,
+                schema,
+                compression=self.compression,
+                write_statistics=True,
+                use_dictionary=dictionary,
+                use_byte_stream_split=split,
             )
             self._writers[table] = writer
             self._outputs[table] = TableOutput(table=table, path=path)
