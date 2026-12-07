@@ -119,9 +119,65 @@ SENSOR_SCHEMAS: dict[str, pa.Schema] = {
 }
 
 
+# --- Metadata tables -------------------------------------------------------
+
+# One row per ingested recording.
+RECORDINGS = pa.schema(
+    [
+        pa.field("recording_id", pa.string(), nullable=False),
+        pa.field("source_path", pa.string(), nullable=False),
+        pa.field("source_sha256", pa.string(), nullable=False),
+        pa.field("source_size_bytes", pa.int64(), nullable=False),
+        pa.field("mcap_profile", pa.string()),
+        pa.field("vehicle_id", pa.string()),
+        pa.field("location", pa.string()),
+        pa.field("start_time", pa.timestamp("us", tz="UTC"), nullable=False),
+        pa.field("end_time", pa.timestamp("us", tz="UTC"), nullable=False),
+        pa.field("duration_s", pa.float64(), nullable=False),
+        pa.field("message_count", pa.int64(), nullable=False),
+        pa.field("topic_count", pa.int32(), nullable=False),
+        pa.field("decode_failures", pa.int64(), nullable=False),
+        pa.field("unmapped_topics", pa.list_(pa.string())),
+        pa.field("rows_per_table", pa.map_(pa.string(), pa.int64())),
+        pa.field("source_metadata", pa.map_(pa.string(), pa.string())),
+        pa.field("ingested_at", pa.timestamp("us", tz="UTC"), nullable=False),
+        pa.field("drivelake_version", pa.string(), nullable=False),
+        pa.field("schema_version", pa.string(), nullable=False),
+    ],
+    metadata={"drivelake.table": "recordings", "drivelake.schema_version": SCHEMA_VERSION},
+)
+
+# One row per topic per recording: rates, gaps and latency.
+TOPIC_STATS = pa.schema(
+    [
+        pa.field("recording_id", pa.string(), nullable=False),
+        pa.field("topic", pa.string(), nullable=False),
+        pa.field("schema_name", pa.string(), nullable=False),
+        pa.field("table", pa.string()),
+        pa.field("sensor_id", pa.string()),
+        pa.field("message_count", pa.int64(), nullable=False),
+        pa.field("total_bytes", pa.int64(), nullable=False),
+        pa.field("first_sensor_time_ns", pa.int64()),
+        pa.field("last_sensor_time_ns", pa.int64()),
+        pa.field("rate_hz", pa.float64()),
+        pa.field("median_period_ms", pa.float64()),
+        pa.field("max_gap_ms", pa.float64()),
+        pa.field("gap_count", pa.int64(), nullable=False),
+        pa.field("out_of_order_count", pa.int64(), nullable=False),
+        pa.field("latency_p50_ms", pa.float64()),
+        pa.field("latency_p99_ms", pa.float64()),
+        pa.field("decode_failures", pa.int64(), nullable=False),
+    ],
+    metadata={"drivelake.table": "topic_stats", "drivelake.schema_version": SCHEMA_VERSION},
+)
+
+METADATA_SCHEMAS: dict[str, pa.Schema] = {"recordings": RECORDINGS, "topic_stats": TOPIC_STATS}
+ALL_SCHEMAS: dict[str, pa.Schema] = {**SENSOR_SCHEMAS, **METADATA_SCHEMAS}
+
+
 def schema_for(table: str) -> pa.Schema:
     """Return the Arrow schema for an output table."""
     try:
-        return SENSOR_SCHEMAS[table]
+        return ALL_SCHEMAS[table]
     except KeyError:
-        raise KeyError(f"unknown table {table!r}; known: {sorted(SENSOR_SCHEMAS)}") from None
+        raise KeyError(f"unknown table {table!r}; known: {sorted(ALL_SCHEMAS)}") from None
