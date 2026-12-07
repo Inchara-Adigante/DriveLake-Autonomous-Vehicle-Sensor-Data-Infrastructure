@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local data (drive logs and generated lake output)
+data/
+*.mcap
+!tests/fixtures/*.mcap
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
