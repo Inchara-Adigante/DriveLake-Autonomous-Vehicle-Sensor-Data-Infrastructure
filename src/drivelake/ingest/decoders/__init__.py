@@ -23,7 +23,7 @@ def decoder_for(table: str) -> Decoder:
 
 # Importing each decoder module registers it. These imports sit below
 # register() on purpose: the modules call it at import time.
-from drivelake.ingest.decoders import camera, lidar, radar  # noqa: E402, F401
+from drivelake.ingest.decoders import camera, imu, lidar, radar  # noqa: E402, F401
 
 __all__ = [
     "DECODERS",
